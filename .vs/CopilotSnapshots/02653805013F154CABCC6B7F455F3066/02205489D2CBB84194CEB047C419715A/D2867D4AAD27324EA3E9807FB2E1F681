@@ -1,0 +1,152 @@
+﻿namespace HHFeeder
+{
+    partial class Form1
+    {
+        private System.ComponentModel.IContainer components = null;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && (components != null))
+            {
+                components.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        private void InitializeComponent()
+        {
+            this.btnSelectHH = new System.Windows.Forms.Button();
+            this.txtHHPath = new System.Windows.Forms.TextBox();
+            this.btnSelectOutput = new System.Windows.Forms.Button();
+            this.txtOutputPath = new System.Windows.Forms.TextBox();
+            this.btnAddHand = new System.Windows.Forms.Button();
+            this.lblTableName = new System.Windows.Forms.Label();
+            this.lblTotalHands = new System.Windows.Forms.Label();
+            this.lblCurrentHand = new System.Windows.Forms.Label();
+            this.lblAddedHands = new System.Windows.Forms.Label();
+            this.lblOutputFile = new System.Windows.Forms.Label();
+            this.SuspendLayout();
+            // 
+            // btnSelectHH
+            // 
+            this.btnSelectHH.Location = new System.Drawing.Point(12, 12);
+            this.btnSelectHH.Name = "btnSelectHH";
+            this.btnSelectHH.Size = new System.Drawing.Size(150, 30);
+            this.btnSelectHH.TabIndex = 0;
+            this.btnSelectHH.Text = "Selecionar HH";
+            this.btnSelectHH.UseVisualStyleBackColor = true;
+            this.btnSelectHH.Click += new System.EventHandler(this.btnSelectHH_Click);
+            // 
+            // txtHHPath
+            // 
+            this.txtHHPath.Location = new System.Drawing.Point(168, 17);
+            this.txtHHPath.Name = "txtHHPath";
+            this.txtHHPath.ReadOnly = true;
+            this.txtHHPath.Size = new System.Drawing.Size(400, 23);
+            this.txtHHPath.TabIndex = 1;
+            // 
+            // btnSelectOutput
+            // 
+            this.btnSelectOutput.Location = new System.Drawing.Point(12, 58);
+            this.btnSelectOutput.Name = "btnSelectOutput";
+            this.btnSelectOutput.Size = new System.Drawing.Size(150, 30);
+            this.btnSelectOutput.TabIndex = 2;
+            this.btnSelectOutput.Text = "Pasta de Saída";
+            this.btnSelectOutput.UseVisualStyleBackColor = true;
+            this.btnSelectOutput.Click += new System.EventHandler(this.btnSelectOutput_Click);
+            // 
+            // txtOutputPath
+            // 
+            this.txtOutputPath.Location = new System.Drawing.Point(168, 63);
+            this.txtOutputPath.Name = "txtOutputPath";
+            this.txtOutputPath.ReadOnly = true;
+            this.txtOutputPath.Size = new System.Drawing.Size(400, 23);
+            this.txtOutputPath.TabIndex = 3;
+            // 
+            // btnAddHand
+            // 
+            this.btnAddHand.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
+            this.btnAddHand.Location = new System.Drawing.Point(12, 180);
+            this.btnAddHand.Name = "btnAddHand";
+            this.btnAddHand.Size = new System.Drawing.Size(556, 40);
+            this.btnAddHand.TabIndex = 4;
+            this.btnAddHand.Text = "Adicionar Próxima Mão";
+            this.btnAddHand.UseVisualStyleBackColor = true;
+            this.btnAddHand.Click += new System.EventHandler(this.btnAddHand_Click);
+            // 
+            // lblTableName
+            // 
+            this.lblTableName.AutoSize = true;
+            this.lblTableName.Location = new System.Drawing.Point(12, 105);
+            this.lblTableName.Name = "lblTableName";
+            this.lblTableName.Size = new System.Drawing.Size(51, 15);
+            this.lblTableName.TabIndex = 5;
+            this.lblTableName.Text = "Mesa: -";
+            // 
+            // lblTotalHands
+            // 
+            this.lblTotalHands.AutoSize = true;
+            this.lblTotalHands.Location = new System.Drawing.Point(12, 130);
+            this.lblTotalHands.Name = "lblTotalHands";
+            this.lblTotalHands.Size = new System.Drawing.Size(96, 15);
+            this.lblTotalHands.TabIndex = 6;
+            this.lblTotalHands.Text = "Total de mãos: 0";
+            // 
+            // lblCurrentHand
+            // 
+            this.lblCurrentHand.AutoSize = true;
+            this.lblCurrentHand.Location = new System.Drawing.Point(200, 130);
+            this.lblCurrentHand.Name = "lblCurrentHand";
+            this.lblCurrentHand.Size = new System.Drawing.Size(78, 15);
+            this.lblCurrentHand.TabIndex = 7;
+            this.lblCurrentHand.Text = "Mão atual: 0";
+            // 
+            // lblAddedHands
+            // 
+            this.lblAddedHands.AutoSize = true;
+            this.lblAddedHands.Location = new System.Drawing.Point(380, 130);
+            this.lblAddedHands.Name = "lblAddedHands";
+            this.lblAddedHands.Size = new System.Drawing.Size(87, 15);
+            this.lblAddedHands.TabIndex = 8;
+            this.lblAddedHands.Text = "Adicionadas: 0";
+            // 
+            // lblOutputFile
+            // 
+            this.lblOutputFile.AutoSize = true;
+            this.lblOutputFile.Location = new System.Drawing.Point(12, 155);
+            this.lblOutputFile.Name = "lblOutputFile";
+            this.lblOutputFile.Size = new System.Drawing.Size(50, 15);
+            this.lblOutputFile.TabIndex = 9;
+            this.lblOutputFile.Text = "Saída: -";
+            // 
+            // Form1
+            // 
+            this.ClientSize = new System.Drawing.Size(580, 240);
+            this.Controls.Add(this.lblOutputFile);
+            this.Controls.Add(this.lblAddedHands);
+            this.Controls.Add(this.lblCurrentHand);
+            this.Controls.Add(this.lblTotalHands);
+            this.Controls.Add(this.lblTableName);
+            this.Controls.Add(this.btnAddHand);
+            this.Controls.Add(this.txtOutputPath);
+            this.Controls.Add(this.btnSelectOutput);
+            this.Controls.Add(this.txtHHPath);
+            this.Controls.Add(this.btnSelectHH);
+            this.Name = "Form1";
+            this.Text = "Hand History Feeder";
+            this.ResumeLayout(false);
+            this.PerformLayout();
+        }
+
+        private System.Windows.Forms.Button btnSelectHH;
+        private System.Windows.Forms.TextBox txtHHPath;
+        private System.Windows.Forms.Button btnSelectOutput;
+        private System.Windows.Forms.TextBox txtOutputPath;
+        private System.Windows.Forms.Button btnAddHand;
+        private System.Windows.Forms.Label lblTableName;
+        private System.Windows.Forms.Label lblTotalHands;
+        private System.Windows.Forms.Label lblCurrentHand;
+        private System.Windows.Forms.Label lblAddedHands;
+        private System.Windows.Forms.Label lblOutputFile;
+    }
+}

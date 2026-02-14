@@ -1,0 +1,98 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Windows.Forms;
+
+namespace HHFeeder
+{
+    // Janela simples que representa a mesa (lista de mãos adicionadas)
+    public class TableForm : Form
+    {
+        private TextBox txtHands;
+
+        public TableForm(string title)
+        {
+            this.Text = title;
+            this.StartPosition = FormStartPosition.CenterScreen;
+            this.Size = new System.Drawing.Size(700, 450);
+            this.FormBorderStyle = FormBorderStyle.FixedSingle;
+            this.MaximizeBox = false;
+            this.MinimizeBox = true;
+            this.ShowIcon = true;
+            this.TopMost = false; // não ficar topmost para evitar problemas com dialogs
+
+            InitializeComponent();
+        }
+
+        private void InitializeComponent()
+        {
+            txtHands = new TextBox();
+            txtHands.Multiline = true;
+            txtHands.ReadOnly = true;
+            txtHands.ScrollBars = ScrollBars.Vertical;
+            txtHands.WordWrap = false;
+            txtHands.Font = new System.Drawing.Font("Consolas", 10);
+            txtHands.Dock = DockStyle.Fill;
+
+            this.Controls.Add(txtHands);
+        }
+
+        // Adiciona uma mão (linhas) ao visualizador
+        public void AddHand(string[] handLines)
+        {
+            if (handLines == null) return;
+            var text = string.Join(Environment.NewLine, handLines);
+            AppendTextSafe(text + Environment.NewLine + Environment.NewLine);
+        }
+
+        // Substitui o conteúdo pelo conjunto de mãos fornecido (cada mão como array de linhas)
+        public void SetHands(IEnumerable<string[]> hands)
+        {
+            if (hands == null)
+            {
+                SetTextSafe(string.Empty);
+                return;
+            }
+
+            var sb = new StringBuilder();
+            foreach (var hand in hands)
+            {
+                if (hand == null) continue;
+                sb.AppendLine(string.Join(Environment.NewLine, hand));
+                sb.AppendLine();
+            }
+
+            SetTextSafe(sb.ToString());
+        }
+
+        private void AppendTextSafe(string text)
+        {
+            if (this.IsDisposed) return;
+            if (this.InvokeRequired)
+            {
+                this.BeginInvoke(new Action(() => AppendTextSafe(text)));
+                return;
+            }
+
+            txtHands.AppendText(text);
+            // scroll to end
+            txtHands.SelectionStart = txtHands.Text.Length;
+            txtHands.ScrollToCaret();
+        }
+
+        private void SetTextSafe(string text)
+        {
+            if (this.IsDisposed) return;
+            if (this.InvokeRequired)
+            {
+                this.BeginInvoke(new Action(() => SetTextSafe(text)));
+                return;
+            }
+
+            txtHands.Text = text;
+            txtHands.SelectionStart = txtHands.Text.Length;
+            txtHands.ScrollToCaret();
+        }
+    }
+}

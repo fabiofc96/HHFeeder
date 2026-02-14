@@ -1,0 +1,162 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace HHFeeder
+{
+    public partial class Form1 : Form
+    {
+        private List<string[]> _hands = new();          // lista de mãos separadas
+        private int _currentHandIndex = 0;               // índice da mão atual
+        private string _originalFile = "";               // arquivo selecionado
+        private string _outputFolder = "";               // pasta de saída
+        private string _outputFile = "";                 // caminho final do novo arquivo
+
+        public Form1()
+        {
+            InitializeComponent();
+        }
+
+        // ===============================
+        // Selecionar Hand History
+        // ===============================
+        private void btnSelectHH_Click(object sender, EventArgs e)
+        {
+            OpenFileDialog op = new OpenFileDialog();
+            op.Filter = "HandHistory (*.txt)|*.txt";
+
+            if (op.ShowDialog() == DialogResult.OK)
+            {
+                txtHHPath.Text = op.FileName;
+                _originalFile = op.FileName;
+
+                LoadHands();
+            }
+        }
+
+        // ===============================
+        // Processar arquivo e separar mãos
+        // ===============================
+        private void LoadHands()
+        {
+            try
+            {
+                var lines = File.ReadAllLines(_originalFile);
+                List<string> current = new();
+
+                _hands.Clear();
+
+                foreach (var line in lines)
+                {
+                    if (string.IsNullOrWhiteSpace(line))
+                    {
+                        if (current.Count > 0)
+                        {
+                            _hands.Add(current.ToArray());
+                            current.Clear();
+                        }
+                    }
+                    else
+                    {
+                        current.Add(line);
+                    }
+                }
+
+                if (current.Count > 0)
+                    _hands.Add(current.ToArray());
+
+                lblTotalHands.Text = $"Total de mãos: {_hands.Count}";
+                // mostrar o próximo número da mão (base 1) se houver mãos
+                lblCurrentHand.Text = _hands.Count > 0 ? $"Mão atual: {_currentHandIndex + 1}" : "Mão atual: 0";
+                lblAddedHands.Text = "Adicionadas: 0";
+
+                // extrair nome da mesa
+                string tableLine = lines.FirstOrDefault(l => l.Contains("Table"));
+                if (tableLine != null)
+                    lblTableName.Text = "Mesa: " + tableLine;
+
+                // preparar nome de saída (apenas se pasta de saída já estiver selecionada)
+                if (!string.IsNullOrEmpty(_outputFolder))
+                {
+                    string fileName = Path.GetFileName(_originalFile);
+                    _outputFile = Path.Combine(_outputFolder, fileName);
+                    lblOutputFile.Text = "Saída: " + _outputFile;
+                }
+
+                _currentHandIndex = 0;
+
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao carregar HH: " + ex.Message);
+            }
+        }
+
+        // ===============================
+        // Selecionar Pasta de Saída
+        // ===============================
+        private void btnSelectOutput_Click(object sender, EventArgs e)
+        {
+            FolderBrowserDialog fb = new FolderBrowserDialog();
+
+            if (fb.ShowDialog() == DialogResult.OK)
+            {
+                txtOutputPath.Text = fb.SelectedPath;
+                _outputFolder = fb.SelectedPath;
+
+                if (!string.IsNullOrEmpty(_originalFile))
+                {
+                    string fileName = Path.GetFileName(_originalFile);
+                    _outputFile = Path.Combine(_outputFolder, fileName);
+                    lblOutputFile.Text = "Saída: " + _outputFile;
+                }
+            }
+        }
+
+        // ===============================
+        // Adicionar próxima mão
+        // ===============================
+        private void btnAddHand_Click(object sender, EventArgs e)
+        {
+            if (_hands.Count == 0)
+            {
+                MessageBox.Show("Carregue um HandHistory primeiro!");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(_outputFolder))
+            {
+                MessageBox.Show("Selecione a pasta de saída!");
+                return;
+            }
+
+            if (_currentHandIndex >= _hands.Count)
+            {
+                MessageBox.Show("Todas as mãos já foram adicionadas!");
+                return;
+            }
+
+            try
+            {
+                File.AppendAllLines(_outputFile, _hands[_currentHandIndex]);
+                File.AppendAllText(_outputFile, Environment.NewLine);
+
+                // incrementar o índice baseado em zero para a próxima mão
+                _currentHandIndex++;
+
+                // atualizar rótulos: mãos adicionadas iguala o índice atual, próxima mão é índice +1 (base 1)
+                lblAddedHands.Text = $"Adicionadas: {_currentHandIndex}";
+                if (_currentHandIndex < _hands.Count)
+                    lblCurrentHand.Text = $"Mão atual: {_currentHandIndex + 1}";
+                else
+                    lblCurrentHand.Text = "Mão atual: -";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao escrever arquivo: " + ex.Message);
+            }
+        }
+    }
+}

@@ -1,0 +1,318 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace HHFeeder
+{
+    public partial class Form1 : Form
+    {
+        private List<string[]> _hands = new();          // lista de mãos separadas
+        private int _currentHandIndex = 0;               // índice da mão atual
+        private string _originalFile = "";               // arquivo selecionado
+        private string _outputFolder = "";               // pasta de saída
+        private string _outputFile = "";                 // caminho final do novo arquivo
+        private bool _outputConfirmed = false;            // se o usuário já confirmou sobrescrever/append
+        private TableForm? _tableWindow = null;           // janela simulada da mesa
+
+        public Form1()
+        {
+            InitializeComponent();
+        }
+
+        // ===============================
+        // Selecionar Hand History
+        // ===============================
+        private void btnSelectHH_Click(object sender, EventArgs e)
+        {
+            Log("btnSelectHH clicked");
+            OpenFileDialog op = new OpenFileDialog();
+            op.Filter = "HandHistory (*.txt)|*.txt";
+
+            try
+            {
+                Log("Before ShowDialog OpenFileDialog");
+                if (op.ShowDialog() == DialogResult.OK)
+                {
+                    Log("OpenFileDialog returned OK");
+                txtHHPath.Text = op.FileName;
+                _originalFile = op.FileName;
+
+                // reset confirmation because it's a new original file name
+                _outputConfirmed = false;
+                    // Nota: janela simulada da mesa temporariamente desabilitada para diagnóstico
+                    // ShowTableWindow(Path.GetFileNameWithoutExtension(_originalFile));
+
+                LoadHands();
+                }
+                Log("After ShowDialog OpenFileDialog");
+            }
+            catch (Exception ex)
+            {
+                Log("Exception in btnSelectHH: " + ex.Message);
+                MessageBox.Show("Erro ao abrir diálogo de arquivo: " + ex.Message);
+            }
+        }
+
+        // ===============================
+        // Processar arquivo e separar mãos (executa leitura/processamento em background)
+        // ===============================
+        private void LoadHands()
+        {
+            if (string.IsNullOrEmpty(_originalFile))
+                return;
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(_originalFile);
+                    List<string[]> handsLocal = new();
+                    List<string> current = new();
+
+                    foreach (var line in lines)
+                    {
+                        if (string.IsNullOrWhiteSpace(line))
+                        {
+                            if (current.Count > 0)
+                            {
+                                handsLocal.Add(current.ToArray());
+                                current.Clear();
+                            }
+                        }
+                        else
+                        {
+                            current.Add(line);
+                        }
+                    }
+
+                    if (current.Count > 0)
+                        handsLocal.Add(current.ToArray());
+
+                    // extrair nome da mesa
+                    string tableLine = lines.FirstOrDefault(l => l.Contains("Table"));
+
+                    // atualizar UI no thread de UI
+                    this.BeginInvoke(() =>
+                    {
+                        try
+                        {
+                            _hands = handsLocal;
+                            _currentHandIndex = 0;
+                            lblTotalHands.Text = $"Total de mãos: {_hands.Count}";
+                            lblCurrentHand.Text = _hands.Count > 0 ? $"Mão atual: {_currentHandIndex + 1}" : "Mão atual: 0";
+                            lblAddedHands.Text = "Adicionadas: 0";
+
+                            if (!string.IsNullOrEmpty(tableLine))
+                                lblTableName.Text = "Mesa: " + tableLine;
+
+                            // preparar nome de saída (apenas se pasta de saída já estiver selecionada)
+                            if (!string.IsNullOrEmpty(_outputFolder))
+                            {
+                                string fileName = Path.GetFileName(_originalFile);
+                                _outputFile = Path.Combine(_outputFolder, fileName);
+
+                                if (!_outputConfirmed)
+                                    PrepareOutputFile(revertOnCancel: false);
+
+                                if (!string.IsNullOrEmpty(_outputFile))
+                                    lblOutputFile.Text = "Saída: " + _outputFile;
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show("Erro ao atualizar UI: " + ex.Message);
+                        }
+                    });
+                }
+                catch (Exception ex)
+                {
+                    this.BeginInvoke(() => MessageBox.Show("Erro ao carregar HH: " + ex.Message));
+                }
+            });
+        }
+
+        // ===============================
+        // Selecionar Pasta de Saída
+        // ===============================
+        private void btnSelectOutput_Click(object sender, EventArgs e)
+        {
+            Log("btnSelectOutput clicked");
+            FolderBrowserDialog fb = new FolderBrowserDialog();
+            try
+            {
+                Log("Before ShowDialog FolderBrowserDialog");
+                if (fb.ShowDialog() == DialogResult.OK)
+                {
+                    Log("FolderBrowserDialog returned OK");
+                    txtOutputPath.Text = fb.SelectedPath;
+                    _outputFolder = fb.SelectedPath;
+
+                    // reset confirmation because folder changed
+                    _outputConfirmed = false;
+
+                    if (!string.IsNullOrEmpty(_originalFile))
+                    {
+                        string fileName = Path.GetFileName(_originalFile);
+                        _outputFile = Path.Combine(_outputFolder, fileName);
+
+                        // perguntar ao usuário e se cancelado reverter a seleção
+                        bool ok = PrepareOutputFile(revertOnCancel: true);
+                        if (!ok)
+                            return;
+
+                        lblOutputFile.Text = "Saída: " + _outputFile;
+                    }
+                }
+                Log("After ShowDialog FolderBrowserDialog");
+            }
+            catch (Exception ex)
+            {
+                Log("Exception in btnSelectOutput: " + ex.Message);
+                MessageBox.Show("Erro ao abrir diálogo de pasta: " + ex.Message);
+            }
+        }
+
+        // ===============================
+        // Adicionar próxima mão
+        // ===============================
+        private void btnAddHand_Click(object sender, EventArgs e)
+        {
+            if (_hands.Count == 0)
+            {
+                MessageBox.Show("Carregue um HandHistory primeiro!");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(_outputFolder) || string.IsNullOrEmpty(_outputFile))
+            {
+                MessageBox.Show("Selecione a pasta de saída!");
+                return;
+            }
+
+            if (_currentHandIndex >= _hands.Count)
+            {
+                MessageBox.Show("Todas as mãos já foram adicionadas!");
+                return;
+            }
+
+            try
+            {
+                File.AppendAllLines(_outputFile, _hands[_currentHandIndex]);
+                File.AppendAllText(_outputFile, Environment.NewLine);
+
+                // incrementar o índice baseado em zero para a próxima mão
+                _currentHandIndex++;
+
+                // atualizar rótulos: mãos adicionadas iguala o índice atual, próxima mão é índice +1 (base 1)
+                lblAddedHands.Text = $"Adicionadas: {_currentHandIndex}";
+                if (_currentHandIndex < _hands.Count)
+                    lblCurrentHand.Text = $"Mão atual: {_currentHandIndex + 1}";
+                else
+                    lblCurrentHand.Text = "Mão atual: -";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao escrever arquivo: " + ex.Message);
+            }
+        }
+
+        // Preparar o caminho do arquivo de saída e perguntar ao usuário o que fazer se o arquivo existir.
+        // Se revertOnCancel for verdadeiro e o usuário cancelar, a seleção é revertida no chamador.
+        private bool PrepareOutputFile(bool revertOnCancel)
+        {
+            if (string.IsNullOrEmpty(_originalFile) || string.IsNullOrEmpty(_outputFolder))
+                return true; // nada a fazer
+
+            string fileName = Path.GetFileName(_originalFile);
+            _outputFile = Path.Combine(_outputFolder, fileName);
+
+            if (File.Exists(_outputFile))
+            {
+                var result = MessageBox.Show(
+                    "O arquivo de saída já existe:\n" + _outputFile + "\n\nDeseja sobrescrever?\nSim = Sobrescrever\nNão = Adicionar ao arquivo existente\nCancelar = Cancelar",
+                    "Arquivo existe",
+                    MessageBoxButtons.YesNoCancel,
+                    MessageBoxIcon.Question,
+                    MessageBoxDefaultButton.Button3);
+
+                if (result == DialogResult.Yes)
+                {
+                    try
+                    {
+                        File.WriteAllText(_outputFile, string.Empty);
+                        _outputConfirmed = true;
+                        return true;
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Não foi possível sobrescrever o arquivo: " + ex.Message);
+                        if (revertOnCancel)
+                        {
+                            _outputFolder = string.Empty;
+                            txtOutputPath.Text = string.Empty;
+                            _outputFile = string.Empty;
+                            lblOutputFile.Text = "Saída: -";
+                        }
+                        return false;
+                    }
+                }
+                else if (result == DialogResult.No)
+                {
+                    // adicionar ao existente
+                    _outputConfirmed = true;
+                    return true;
+                }
+                else // Cancelar
+                {
+                    if (revertOnCancel)
+                    {
+                        _outputFolder = string.Empty;
+                        txtOutputPath.Text = string.Empty;
+                        _outputFile = string.Empty;
+                        lblOutputFile.Text = "Saída: -";
+                    }
+                    return false;
+                }
+            }
+            else
+            {
+                // o arquivo ainda não existe, OK para criar mais tarde
+                _outputConfirmed = true;
+                return true;
+            }
+        }
+
+        private void ShowTableWindow(string title)
+        {
+            try
+            {
+                // fechar janela anterior se aberta
+                if (_tableWindow != null && !_tableWindow.IsDisposed)
+                {
+                    _tableWindow.Close();
+                    _tableWindow.Dispose();
+                    _tableWindow = null;
+                }
+
+                _tableWindow = new TableForm(title + " - PokerStars");
+                if (this.InvokeRequired)
+                {
+                    this.BeginInvoke(new Action(() => { if (_tableWindow != null && !_tableWindow.IsDisposed) _tableWindow.Show(); }));
+                }
+                else
+                {
+                    if (_tableWindow != null && !_tableWindow.IsDisposed)
+                        _tableWindow.Show();
+                }
+            }
+            catch
+            {
+                // ignorar erros de UI menores
+            }
+        }
+
+    }
+}

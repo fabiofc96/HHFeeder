@@ -1,0 +1,25 @@
+﻿using System.Windows.Forms;
+
+namespace HHFeeder
+{
+    // Janela simples que representa a mesa (vazia). O título será definido pelo chamador.
+    public class TableForm : Form
+    {
+        public TableForm(string title)
+        {
+            this.Text = title;
+            this.StartPosition = FormStartPosition.CenterScreen;
+            this.Size = new System.Drawing.Size(700, 450);
+            this.FormBorderStyle = FormBorderStyle.FixedSingle;
+            this.MaximizeBox = false;
+            this.MinimizeBox = true;
+            this.ShowIcon = true;
+            this.TopMost = true; // manter visível para detecção
+        }
+
+        private void InitializeComponent()
+        {
+
+        }
+    }
+}

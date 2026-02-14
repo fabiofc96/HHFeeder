@@ -1,0 +1,7 @@
+﻿using System;
+using System.Windows.Forms;
+
+// See https://aka.ms/new-console-template for more information
+// Inicia o WinForms e abre Form1
+ApplicationConfiguration.Initialize();
+Application.Run(new HHFeeder.Form1());
